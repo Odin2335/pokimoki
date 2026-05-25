@@ -1,0 +1,10 @@
+TODO - Später erledigen
+=======================
+
+[✓] Shop-URLs korrigieren:
+    - Links führen aktuell nur auf allgemeine Suchseiten (z.B. Otto, Rossmann)
+      statt auf die konkreten verfügbaren Produkte
+    - Einige Seiten geben 404 (URLs falsch/veraltet): Müller, MediaMarkt, Saturn, Kaufland, Galeria
+    - Funtainment URL prüfen (aktuell 404)
+    - Pokémon Center gibt 403 (Geo-Block?)
+    - Ziel: Direkte Produkt-Links statt Kategorie-/Suchseiten verwenden

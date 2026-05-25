@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéBot Dashboard - Quality Monitoring</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+    <style>
+        :root {
+            --color-primary: #ff6b6b;
+            --color-success: #51cf66;
+            --color-warning: #ffd93d;
+            --color-info: #4a90e2;
+            --color-dark: #1a1a1a;
+            --color-light: #f5f5f5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--color-dark);
+            color: #e0e0e0;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.8);
+            border-bottom: 2px solid var(--color-primary);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-link {
+            color: #e0e0e0;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .filter-label {
+            font-size: 0.85rem;
+            color: #aaa;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
+
+        .filter-input, .filter-select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            color: white;
+            padding: 0.5rem;
+            border-radius: 4px;
+            font-size: 0.95rem;
+        }
+
+        .filter-input:focus, .filter-select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 8px rgba(255, 107, 107, 0.3);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid rgba(255, 107, 107, 0.2);
+            margin-bottom: 1rem;
+        }
+
+        .tab {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab:hover {
+            color: white;
+        }
+
+        .tab.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 107, 107, 0.2);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: rgba(255, 107, 107, 0.1);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--color-primary);
+            font-size: 0.95rem;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 107, 107, 0.1);
+            font-size: 0.95rem;
+        }
+
+        tr:hover {
+            background: rgba(255, 107, 107, 0.05);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge-available {
+            background: rgba(81, 207, 102, 0.2);
+            color: var(--color-success);
+        }
+
+        .badge-unavailable {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--color-primary);
+        }
+
+        .badge-unknown {
+            background: rgba(255, 217, 61, 0.2);
+            color: var(--color-warning);
+        }
+
+        .badge-error {
+            background: rgba(255, 107, 107, 0.3);
+            color: #ff4444;
+        }
+
+        .badge-type {
+            background: rgba(74, 144, 226, 0.2);
+            color: var(--color-info);
+        }
+
+        /* Confidence Bar */
+        .confidence-bar {
+            display: inline-block;
+            width: 100px;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            position: relative;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-warning), var(--color-success));
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #ff5555;
+        }
+
+        .btn-small {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+
+        /* Alerts Box */
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-info {
+            background: rgba(74, 144, 226, 0.1);
+            border: 1px solid var(--color-info);
+            color: var(--color-info);
+        }
+
+        .alert-success {
+            background: rgba(81, 207, 102, 0.1);
+            border: 1px solid var(--color-success);
+            color: var(--color-success);
+        }
+
+        .alert-warning {
+            background: rgba(255, 217, 61, 0.1);
+            border: 1px solid var(--color-warning);
+            color: var(--color-warning);
+        }
+
+        .alert-error {
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+            }
+
+            .nav-links {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            table {
+                font-size: 0.85rem;
+            }
+
+            th, td {
+                padding: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span>⚡</span>
+            <span>PokéBot - Quality Monitor</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/history" class="nav-link">History</a>
+            <a href="/url-health" class="nav-link">URL Health</a>
+            <a href="/logs" class="nav-link">Logs</a>
+            <a href="/settings" class="nav-link">Settings</a>
+        </div>
+        <div style="display: flex; gap: 1rem;">
+            <span class="badge badge-available" id="status-badge">● LIVE</span>
+            <span style="color: #aaa;" id="clock"></span>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Stats -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div>
+                    <div class="stat-value" id="products-count">0</div>
+                    <div class="stat-label">Active Products</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div>
+                    <div class="stat-value" id="available-count">0</div>
+                    <div class="stat-label">Available (24h)</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⭐</div>
+                <div>
+                    <div class="stat-value" id="quality-count">0</div>
+                    <div class="stat-label">High Quality (80+)</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚠️</div>
+                <div>
+                    <div class="stat-value" id="error-count">0</div>
+                    <div class="stat-label">Errors/Blocks</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter Bar -->
+        <section class="filter-bar">
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+                <label class="filter-label">Shop</label>
+                <select class="filter-select" id="filter-shop">
+                    <option value="">All Shops</option>
+                </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+                <label class="filter-label">Product Type</label>
+                <select class="filter-select" id="filter-type">
+                    <option value="">All Types</option>
+                    <option value="ETB">ETB / Top-Trainer-Box</option>
+                    <option value="Booster">Booster Bundle/Display</option>
+                    <option value="Tin">Tin</option>
+                    <option value="UPC">UPC / Collection</option>
+                </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+                <label class="filter-label">Status</label>
+                <select class="filter-select" id="filter-status">
+                    <option value="">All Status</option>
+                    <option value="available">Available</option>
+                    <option value="unavailable">Unavailable</option>
+                    <option value="error">Error</option>
+                </select>
+            </div>
+            <div class="filter-group" style="flex: 1; min-width: 200px;">
+                <label class="filter-label">Min. Confidence</label>
+                <input type="range" class="filter-input" id="filter-confidence" min="0" max="100" value="0" style="cursor: pointer;">
+                <span id="confidence-value">0%</span>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">&nbsp;</label>
+                <button class="btn btn-primary btn-small" onclick="applyFilters()">Apply</button>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('available')">Available Hits</button>
+            <button class="tab" onclick="switchTab('suspicious')">Suspicious</button>
+            <button class="tab" onclick="switchTab('errors')">Errors</button>
+            <button class="tab" onclick="switchTab('all')">All</button>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table id="products-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Shop</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Price</th>
+                        <th>Confidence</th>
+                        <th>Last Scan</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body">
+                    <tr><td colspan="8" style="text-align: center; color: #aaa;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script>
+        // Clock update
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE');
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        // Confidence slider update
+        document.getElementById('filter-confidence').addEventListener('input', function() {
+            document.getElementById('confidence-value').textContent = this.value + '%';
+        });
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            // TODO: Filter by tab
+        }
+
+        function applyFilters() {
+            // TODO: Apply filters and reload table
+            console.log('Filters applied');
+        }
+
+        // Load initial data
+        async function loadData() {
+            try {
+                const response = await fetch('/api/dashboard');
+                const data = await response.json();
+                
+                // Update stats
+                document.getElementById('products-count').textContent = data.target_count || 0;
+                document.getElementById('available-count').textContent = data.available_count || 0;
+                document.getElementById('quality-count').textContent = data.quality_count || 0;
+                document.getElementById('error-count').textContent = data.error_count || 0;
+
+                // Populate shops
+                const shopSelect = document.getElementById('filter-shop');
+                if (data.shops) {
+                    data.shops.forEach(shop => {
+                        const option = document.createElement('option');
+                        option.value = shop;
+                        option.textContent = shop;
+                        shopSelect.appendChild(option);
+                    });
+                }
+
+                // Update table
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = '';
+                if (data.products && data.products.length > 0) {
+                    data.products.forEach(product => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${product.name}</td>
+                            <td>${product.shop}</td>
+                            <td><span class="badge badge-type">${product.product_type || 'Unknown'}</span></td>
+                            <td><span class="badge badge-${product.status}">${product.status}</span></td>
+                            <td>${product.price ? product.price.toFixed(2) + '€' : '—'}</td>
+                            <td>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill" style="width: ${product.confidence}%">${product.confidence}%</div>
+                                </div>
+                            </td>
+                            <td>${new Date(product.last_scan).toLocaleTimeString('de-DE')}</td>
+                            <td><a href="${product.url}" target="_blank" class="btn btn-small btn-primary">Visit</a></td>
+                        `;
+                        tbody.appendChild(row);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #aaa;">No products found</td></tr>';
+                }
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+            }
+        }
+
+        // Reload data every 30 seconds
+        loadData();
+        setInterval(loadData, 30000);
+    </script>
+</body>
+</html>

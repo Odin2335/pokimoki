@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan History — PokéBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">⚡</span>
+            <span class="brand-text">PokéBot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link active">History</a>
+            <a href="/heatmap" class="nav-link">🔥 Heatmap</a>
+            <a href="/settings" class="nav-link">⚙️ Settings</a>
+            <a href="/logs" class="nav-link">📋 Logs</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="history-section">
+            <div class="section-header">
+                <h2>Scan History</h2>
+                <div class="filter-buttons">
+                    <a href="/history?hours=1" class="btn btn-sm {% if hours == 1 %}btn-primary{% else %}btn-outline{% endif %}">1h</a>
+                    <a href="/history?hours=6" class="btn btn-sm {% if hours == 6 %}btn-primary{% else %}btn-outline{% endif %}">6h</a>
+                    <a href="/history?hours=24" class="btn btn-sm {% if hours == 24 %}btn-primary{% else %}btn-outline{% endif %}">24h</a>
+                    <a href="/history?hours=72" class="btn btn-sm {% if hours == 72 %}btn-primary{% else %}btn-outline{% endif %}">3d</a>
+                    <a href="/history?hours=168" class="btn btn-sm {% if hours == 168 %}btn-primary{% else %}btn-outline{% endif %}">7d</a>
+                </div>
+            </div>
+
+            {% if scans %}
+            <div class="table-wrapper">
+                <table class="product-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Shop</th>
+                            <th>Product</th>
+                            <th>Status</th>
+                            <th>HTTP</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in scans %}
+                        <tr class="status-{{ s.status }}">
+                            <td class="time-col">{{ s.timestamp }}</td>
+                            <td>{{ s.shop }}</td>
+                            <td>{{ s.name }}</td>
+                            <td>
+                                {% if s.status == "available" %}
+                                    <span class="status-badge status-available">🟢 Available</span>
+                                {% elif s.status == "out_of_stock" %}
+                                    <span class="status-badge status-oos">🔴 OOS</span>
+                                {% elif s.status == "unavailable" %}
+                                    <span class="status-badge status-oos">🔴 N/A</span>
+                                {% else %}
+                                    <span class="status-badge status-unknown">🟡 {{ s.status or "unknown" }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if s.http_status %}
+                                    <span class="http-code http-{{ s.http_status // 100 }}xx">{{ s.http_status }}</span>
+                                {% elif s.error %}
+                                    <span class="http-code http-err" title="{{ s.error }}">ERR</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td class="details-col">
+                                {% if s.detected_text %}
+                                    <span class="detected-text" title="{{ s.detected_text }}">{{ s.detected_text[:60] }}{% if s.detected_text|length > 60 %}…{% endif %}</span>
+                                {% elif s.error %}
+                                    <span class="error-text" title="{{ s.error }}">{{ s.error[:60] }}{% if s.error|length > 60 %}…{% endif %}</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <span class="empty-icon">📭</span>
+                <p>No scans recorded in the last {{ hours }} hours.</p>
+                <a href="/" class="btn btn-primary">Go to Dashboard</a>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>PokéBot Restock Intelligence &mdash; {{ scans|length }} scans shown</p>
+    </footer>
+</body>
+</html>

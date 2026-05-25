@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logs — PokéBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">⚡</span>
+            <span class="brand-text">PokéBot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">History</a>
+            <a href="/heatmap" class="nav-link">🔥 Heatmap</a>
+            <a href="/settings" class="nav-link">⚙️ Settings</a>
+            <a href="/logs" class="nav-link active">📋 Logs</a>
+        </div>
+        <div class="nav-status">
+            {% if monitor_running %}
+                <span class="badge badge-live">● LIVE</span>
+            {% else %}
+                <span class="badge badge-off">● OFFLINE</span>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="settings-section">
+            <div class="section-header">
+                <h2>📋 Live-Logs</h2>
+                <div class="control-buttons">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="auto-scroll" checked> Auto-Scroll
+                    </label>
+                    <label class="toggle-label">
+                        <input type="checkbox" id="auto-refresh" checked> Auto-Refresh (5s)
+                    </label>
+                    <button class="btn btn-sm btn-outline" onclick="refreshLogs()">🔄 Aktualisieren</button>
+                    <button class="btn btn-sm btn-outline" onclick="clearFilter()">Filter löschen</button>
+                </div>
+            </div>
+
+            <div class="log-filters">
+                <input type="text" id="log-filter" class="log-filter-input" placeholder="🔍 Logs filtern... (z.B. ERROR, Otto, available)" oninput="filterLogs()">
+                <div class="log-level-filters">
+                    <button class="btn btn-sm log-level-btn active" data-level="all" onclick="setLevelFilter('all')">Alle</button>
+                    <button class="btn btn-sm log-level-btn" data-level="ERROR" onclick="setLevelFilter('ERROR')">❌ Errors</button>
+                    <button class="btn btn-sm log-level-btn" data-level="WARNING" onclick="setLevelFilter('WARNING')">⚠️ Warnings</button>
+                    <button class="btn btn-sm log-level-btn" data-level="INFO" onclick="setLevelFilter('INFO')">ℹ️ Info</button>
+                </div>
+            </div>
+
+            <div class="log-viewer" id="log-viewer">
+                {% for line in log_lines %}
+                <div class="log-line {% if 'ERROR' in line %}log-error{% elif 'WARNING' in line %}log-warn{% elif '✓' in line or 'available' in line.lower() %}log-success{% endif %}">{{ line.rstrip() }}</div>
+                {% endfor %}
+                {% if not log_lines %}
+                <div class="log-line log-muted">Keine Logs vorhanden. Starte den Monitor um Logs zu erzeugen.</div>
+                {% endif %}
+            </div>
+
+            <div class="log-stats">
+                <span id="log-count">{{ log_lines|length }} Zeilen</span>
+                <span id="log-last-update"></span>
+            </div>
+        </section>
+
+        <div id="toast" class="toast hidden"></div>
+    </main>
+
+    <script>
+        let allLines = [];
+        let currentLevelFilter = 'all';
+        let refreshInterval = null;
+
+        // Initialize with server-rendered lines
+        document.querySelectorAll('.log-line').forEach(el => {
+            allLines.push(el.textContent);
+        });
+
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.className = "toast toast-" + type;
+            setTimeout(() => { toast.className = "toast hidden"; }, 3000);
+        }
+
+        async function refreshLogs() {
+            try {
+                const res = await fetch('/api/logs?lines=200');
+                const data = await res.json();
+                allLines = data.lines;
+                renderLogs();
+                document.getElementById('log-last-update').textContent = 'Aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
+            } catch(e) {
+                console.error('Log refresh failed:', e);
+            }
+        }
+
+        function renderLogs() {
+            const viewer = document.getElementById('log-viewer');
+            const filter = document.getElementById('log-filter').value.toLowerCase();
+
+            let filtered = allLines;
+
+            // Level filter
+            if (currentLevelFilter !== 'all') {
+                filtered = filtered.filter(l => l.includes(currentLevelFilter));
+            }
+
+            // Text filter
+            if (filter) {
+                filtered = filtered.filter(l => l.toLowerCase().includes(filter));
+            }
+
+            viewer.innerHTML = filtered.map(line => {
+                let cls = 'log-line';
+                if (line.includes('ERROR')) cls += ' log-error';
+                else if (line.includes('WARNING')) cls += ' log-warn';
+                else if (line.includes('✓') || line.toLowerCase().includes('available')) cls += ' log-success';
+                return `<div class="${cls}">${escapeHtml(line)}</div>`;
+            }).join('');
+
+            document.getElementById('log-count').textContent = `${filtered.length} / ${allLines.length} Zeilen`;
+
+            if (document.getElementById('auto-scroll').checked) {
+                viewer.scrollTop = viewer.scrollHeight;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function filterLogs() { renderLogs(); }
+        function clearFilter() {
+            document.getElementById('log-filter').value = '';
+            currentLevelFilter = 'all';
+            document.querySelectorAll('.log-level-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('[data-level="all"]').classList.add('active');
+            renderLogs();
+        }
+
+        function setLevelFilter(level) {
+            currentLevelFilter = level;
+            document.querySelectorAll('.log-level-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-level="${level}"]`).classList.add('active');
+            renderLogs();
+        }
+
+        // Auto-refresh
+        document.getElementById('auto-refresh').addEventListener('change', function() {
+            if (this.checked) {
+                refreshInterval = setInterval(refreshLogs, 5000);
+            } else {
+                clearInterval(refreshInterval);
+            }
+        });
+        refreshInterval = setInterval(refreshLogs, 5000);
+
+        // Initial scroll to bottom
+        const viewer = document.getElementById('log-viewer');
+        viewer.scrollTop = viewer.scrollHeight;
+    </script>
+</body>
+</html>

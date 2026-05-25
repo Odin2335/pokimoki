@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restock Heatmap — PokéBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">⚡</span>
+            <span class="brand-text">PokéBot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">History</a>
+            <a href="/heatmap" class="nav-link active">🔥 Heatmap</a>
+            <a href="/settings" class="nav-link">⚙️ Settings</a>
+            <a href="/logs" class="nav-link">📋 Logs</a>
+        </div>
+        <div class="nav-status">
+            {% if monitor_running %}
+                <span class="badge badge-live">● LIVE</span>
+            {% else %}
+                <span class="badge badge-off">● OFFLINE</span>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="settings-section">
+            <div class="section-header">
+                <h2>🔥 Restock-Heatmap</h2>
+                <div class="control-buttons">
+                    <button class="btn btn-sm btn-outline" onclick="loadHeatmap(48)">2 Tage</button>
+                    <button class="btn btn-sm btn-primary" onclick="loadHeatmap(168)">7 Tage</button>
+                    <button class="btn btn-sm btn-outline" onclick="loadHeatmap(720)">30 Tage</button>
+                </div>
+            </div>
+            <p class="text-muted">Zeigt an, wann welcher Shop typischerweise Produkte als verfügbar markiert hat. Je dunkler die Zelle, desto häufiger wurde ein Restock erkannt.</p>
+        </section>
+
+        <section class="settings-section">
+            <h2>⏰ Uhrzeiten (Wann restocken Shops?)</h2>
+            <div class="heatmap-container" id="heatmap-hours">
+                <div class="heatmap-loading">Lade Daten...</div>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <h2>📅 Wochentage</h2>
+            <div class="heatmap-container" id="heatmap-weekday">
+                <div class="heatmap-loading">Lade Daten...</div>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <h2>💡 Empfehlungen</h2>
+            <div id="recommendations" class="recommendations">
+                <div class="heatmap-loading">Analysiere Daten...</div>
+            </div>
+        </section>
+
+        <div id="toast" class="toast hidden"></div>
+    </main>
+
+    <script>
+        async function loadHeatmap(hours = 168) {
+            try {
+                const res = await fetch(`/api/heatmap?hours=${hours}`);
+                const data = await res.json();
+                renderHourHeatmap(data.heatmap);
+                renderWeekdayData(data.weekday);
+                generateRecommendations(data.heatmap, data.weekday);
+            } catch(e) {
+                document.getElementById('heatmap-hours').innerHTML = '<div class="heatmap-loading">Fehler beim Laden. Starte erst den Monitor und sammle Daten.</div>';
+            }
+        }
+
+        function renderHourHeatmap(heatmap) {
+            const container = document.getElementById('heatmap-hours');
+            const shops = Object.keys(heatmap);
+            
+            if (shops.length === 0) {
+                container.innerHTML = '<div class="heatmap-empty">Noch keine Restock-Daten vorhanden. Starte den Monitor und warte auf die ersten Scans.</div>';
+                return;
+            }
+
+            // Find max for color scaling
+            let maxVal = 0;
+            for (const shop of shops) {
+                for (let h = 0; h < 24; h++) {
+                    maxVal = Math.max(maxVal, heatmap[shop][h] || 0);
+                }
+            }
+
+            let html = '<div class="heatmap-grid">';
+            // Header row
+            html += '<div class="heatmap-row heatmap-header"><div class="heatmap-label"></div>';
+            for (let h = 0; h < 24; h++) {
+                html += `<div class="heatmap-cell heatmap-hour-label">${h}</div>`;
+            }
+            html += '</div>';
+
+            // Data rows
+            for (const shop of shops) {
+                html += `<div class="heatmap-row"><div class="heatmap-label">${shop}</div>`;
+                for (let h = 0; h < 24; h++) {
+                    const val = heatmap[shop][h] || 0;
+                    const intensity = maxVal > 0 ? val / maxVal : 0;
+                    const bg = val > 0 ? `rgba(240, 192, 64, ${0.15 + intensity * 0.85})` : 'transparent';
+                    const title = `${shop} um ${h}:00 — ${val}x verfügbar`;
+                    html += `<div class="heatmap-cell" style="background:${bg}" title="${title}">${val || ''}</div>`;
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function renderWeekdayData(weekdayData) {
+            const container = document.getElementById('heatmap-weekday');
+            const shops = Object.keys(weekdayData);
+            const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+            const dayLabels = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+            if (shops.length === 0) {
+                container.innerHTML = '<div class="heatmap-empty">Noch keine Daten.</div>';
+                return;
+            }
+
+            let maxVal = 0;
+            for (const shop of shops) {
+                for (const d of days) {
+                    maxVal = Math.max(maxVal, weekdayData[shop][d] || 0);
+                }
+            }
+
+            let html = '<div class="heatmap-grid">';
+            html += '<div class="heatmap-row heatmap-header"><div class="heatmap-label"></div>';
+            for (let i = 0; i < 7; i++) {
+                html += `<div class="heatmap-cell heatmap-hour-label">${dayLabels[i]}</div>`;
+            }
+            html += '</div>';
+
+            for (const shop of shops) {
+                html += `<div class="heatmap-row"><div class="heatmap-label">${shop}</div>`;
+                for (const d of days) {
+                    const val = weekdayData[shop][d] || 0;
+                    const intensity = maxVal > 0 ? val / maxVal : 0;
+                    const bg = val > 0 ? `rgba(76, 175, 80, ${0.15 + intensity * 0.85})` : 'transparent';
+                    html += `<div class="heatmap-cell heatmap-cell-wide" style="background:${bg}" title="${shop} ${d}: ${val}x">${val || ''}</div>`;
+                }
+                html += '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function generateRecommendations(heatmap, weekdayData) {
+            const container = document.getElementById('recommendations');
+            const shops = Object.keys(heatmap);
+            
+            if (shops.length === 0) {
+                container.innerHTML = '<p class="text-muted">Noch nicht genug Daten für Empfehlungen. Lass den Monitor ein paar Tage laufen.</p>';
+                return;
+            }
+
+            let recs = [];
+            for (const shop of shops) {
+                // Find peak hour
+                let peakHour = 0, peakVal = 0;
+                for (let h = 0; h < 24; h++) {
+                    if ((heatmap[shop][h] || 0) > peakVal) {
+                        peakVal = heatmap[shop][h];
+                        peakHour = h;
+                    }
+                }
+                if (peakVal > 0) {
+                    recs.push({
+                        shop: shop,
+                        hour: peakHour,
+                        count: peakVal,
+                    });
+                }
+            }
+
+            recs.sort((a, b) => b.count - a.count);
+
+            let html = '<div class="rec-list">';
+            for (const r of recs) {
+                const hourStr = `${r.hour.toString().padStart(2,'0')}:00`;
+                html += `<div class="rec-item">
+                    <span class="rec-shop">${r.shop}</span>
+                    <span class="rec-info">Peak: <strong>${hourStr}</strong> (${r.count}x erkannt)</span>
+                    <span class="rec-tip">💡 Sei um ${hourStr} bereit!</span>
+                </div>`;
+            }
+            html += '</div>';
+
+            if (recs.length === 0) {
+                html = '<p class="text-muted">Noch keine Restock-Patterns erkannt.</p>';
+            }
+            container.innerHTML = html;
+        }
+
+        // Load on page ready
+        loadHeatmap(168);
+    </script>
+</body>
+</html>

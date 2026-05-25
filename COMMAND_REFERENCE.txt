@@ -1,0 +1,419 @@
+═══════════════════════════════════════════════════════════════════════════════
+    COMMAND REFERENCE - Alle wichtigen Befehle auf einen Blick
+═══════════════════════════════════════════════════════════════════════════════
+
+INSTALLATION & SETUP
+═════════════════════════════════════════════════════════════════════════════════
+
+# Dependencies installieren
+pip install -r requirements.txt
+
+# .env vorbereiten
+cp .env.example .env
+nano .env  # Editiere mit deinen Secrets
+
+# Environment Variable setzen (optional, Windows)
+set TELEGRAM_BOT_TOKEN=dein_token
+set TELEGRAM_CHAT_ID=deine_chat_id
+
+# oder Linux/Mac:
+export TELEGRAM_BOT_TOKEN=dein_token
+export TELEGRAM_CHAT_ID=deine_chat_id
+
+
+TESTEN & VALIDIEREN
+═════════════════════════════════════════════════════════════════════════════════
+
+# Quality Module testen
+python test_quality.py
+
+# Einzelne Komponente testen
+python -c "from quality import validate_hit; print(validate_hit('Test', 'Content', 59.99, 'available', True))"
+
+# Database überprüfen
+sqlite3 restock_monitor.db "SELECT COUNT(*) FROM scan_history LIMIT 1;"
+
+# Imports validieren
+python -c "from quality import HitValidator; from url_health_check import URLHealthChecker; print('All imports OK')"
+
+# Python Version prüfen
+python --version
+
+# Dependencies überprüfen
+pip list | grep -E "flask|requests|beautifulsoup|pyyaml"
+
+
+SCANNER STARTEN
+═════════════════════════════════════════════════════════════════════════════════
+
+# Normaler Modus (mit Scans)
+python main.py --watch
+
+# Mit Verbose Logging
+python main.py --watch --verbose
+
+# Mit Debug-Output
+python main.py --watch 2>&1 | tee debug.log
+
+# Mit Specific Config
+python main.py --config custom_config.yaml --watch
+
+# Stop (Strg+C)
+# oder in neuem Terminal: pkill -f "python main.py"
+
+
+DASHBOARD STARTEN
+═════════════════════════════════════════════════════════════════════════════════
+
+# Development Mode (mit Auto-Reload)
+FLASK_DEBUG=true python web.py
+
+# Production Mode
+python web.py
+
+# Mit Custom Port
+FLASK_PORT=8080 python web.py
+
+# Mit Custom Host
+FLASK_HOST=0.0.0.0 FLASK_PORT=5000 python web.py
+
+# Im Hintergrund (Linux/Mac)
+python web.py &
+
+# Im Hintergrund (Windows PowerShell)
+Start-Process python -ArgumentList "web.py"
+
+# Überprüfe ob Dashboard läuft
+curl http://127.0.0.1:5000
+
+# Mit netstat prüfen welcher Port läuft
+netstat -an | grep 5000  # Linux/Mac
+netstat -ano | findstr 5000  # Windows
+
+
+LOGS & DEBUGGING
+═════════════════════════════════════════════════════════════════════════════════
+
+# Live Logs anschauen
+tail -f pokebot.log
+
+# Letzte 50 Zeilen
+tail -50 pokebot.log
+
+# Nur Errors
+tail -f pokebot.log | grep ERROR
+
+# Nur Alerts
+tail -f pokebot.log | grep ALERT
+
+# Nur Quality Logs
+tail -f pokebot.log | grep QUALITY
+
+# Von Anfang an
+head -50 pokebot.log
+
+# Logs nach Zeit
+grep "2024-01-15 10:" pokebot.log
+
+# Logs nach Shop
+grep "MediaMarkt" pokebot.log
+
+# Logs suchen & zählen
+grep "ALERT SENT" pokebot.log | wc -l
+
+# Log File size
+ls -lh pokebot.log
+
+# Log rotieren (neu starten)
+rm pokebot.log
+# Scanner neu starten
+
+
+DATENBANK OPERATIONEN
+═════════════════════════════════════════════════════════════════════════════════
+
+# Datenbank öffnen
+sqlite3 restock_monitor.db
+
+# Datenbank Kommandos (in sqlite3 shell):
+.tables                          # Zeige alle Tabellen
+.schema scan_history             # Zeige scan_history Struktur
+SELECT * FROM scan_history LIMIT 5;  # Letzte 5 Einträge
+SELECT COUNT(*) FROM scan_history;   # Total Einträge
+SELECT * FROM url_health WHERE is_working=0;  # Problematische URLs
+SELECT DISTINCT product_type FROM scan_history;  # Alle Produkttypen
+
+# Aus Kommandozeile:
+sqlite3 restock_monitor.db "SELECT COUNT(*) FROM scan_history;"
+
+# Backup erstellen
+cp restock_monitor.db restock_monitor.db.backup
+
+# Datenbank zurücksetzen (⚠️ LÖSCHT ALLE DATEN!)
+rm restock_monitor.db
+
+# Alte Daten löschen (älter als 7 Tage)
+sqlite3 restock_monitor.db "DELETE FROM scan_history WHERE datetime(timestamp) < datetime('now', '-7 days');"
+
+
+GIT OPERATIONEN
+═════════════════════════════════════════════════════════════════════════════════
+
+# Status überprüfen
+git status
+
+# Änderungen anschauen
+git diff
+
+# Nur .env prüfen (sollte nicht gelistet sein)
+git status | grep ".env"
+
+# Geheime Wörter suchen
+grep -r "TELEGRAM_BOT_TOKEN\|1234567890" . --exclude-dir=.git
+
+# Alle Files adden (außer .env!)
+git add -A
+git add .
+
+# Änderungen committen
+git commit -m "Add quality improvements"
+
+# Pushen
+git push origin main
+
+# Letzte 10 Commits anschauen
+git log --oneline -10
+
+# Änderungen vor committe rückgängig
+git checkout -- restock_config.yaml
+
+# Letzten Commit rückgängig (⚠️ ACHTUNG!)
+git revert HEAD
+
+
+PROZESS MANAGEMENT
+═════════════════════════════════════════════════════════════════════════════════
+
+# Alle Python Prozesse zeigen
+ps aux | grep python
+
+# Nur Scanner zeigen
+ps aux | grep main.py
+
+# Nur Dashboard zeigen
+ps aux | grep web.py
+
+# Prozess beenden (PID = Prozess ID)
+kill 12345
+
+# Alle Python Prozesse beenden
+pkill -f python
+
+# Scanner nur beenden
+pkill -f main.py
+
+# Dashboard nur beenden
+pkill -f web.py
+
+# Port 5000 in Benutzung prüfen
+netstat -an | grep 5000  # Linux/Mac
+netstat -ano | findstr :5000  # Windows
+
+
+KONFIGURATION
+═════════════════════════════════════════════════════════════════════════════════
+
+# .env zeigen (VORSICHT: Geheime Werte!)
+cat .env
+
+# .env nur Keys zeigen (keine Values)
+grep "=" .env | cut -d'=' -f1
+
+# restock_config.yaml validieren (YAML Syntax)
+python -c "import yaml; yaml.safe_load(open('restock_config.yaml'))" && echo "OK"
+
+# Shops aus Config zeigen
+grep -A 10 "targets:" restock_config.yaml
+
+# Alert Settings zeigen
+grep -A 5 "alerts:" restock_config.yaml
+
+# Scan Interval zeigen
+grep "scan_interval" restock_config.yaml
+
+
+PERFORMANCE & MONITORING
+═════════════════════════════════════════════════════════════════════════════════
+
+# CPU/Memory Nutzung (nur Python)
+ps aux | grep python | grep -v grep
+
+# Top - Live Monitoring
+top -p $(pgrep -d',' python)  # Linux/Mac
+
+# Datenbank Size
+du -h restock_monitor.db
+
+# Log File Size
+du -h pokebot.log
+
+# Alle Files im Project
+ls -lah
+
+# Größte Files zeigen
+du -sh * | sort -h | tail -10
+
+# Network Connections
+netstat -an | grep ESTABLISHED | wc -l
+
+
+SICHERHEIT
+═════════════════════════════════════════════════════════════════════════════════
+
+# Prüfe ob .env vorhanden
+ls -la .env
+
+# Prüfe ob .env in .gitignore ist
+grep ".env" .gitignore
+
+# Suche nach Token in Code (sollte nix finden)
+grep -r "TELEGRAM_BOT_TOKEN" . --exclude-dir=.git
+
+# Prüfe ob .env nicht im Git ist
+git ls-files | grep ".env"  # Sollte nix zeigen
+
+# Backup von Secrets
+cp .env .env.backup
+
+# .env Permissions (Linux/Mac)
+chmod 600 .env  # Nur Owner kann lesen
+
+# Zeige .env Inhalte gehashed (sicher)
+md5sum .env
+
+
+FEHLERBEHEBUNG
+═════════════════════════════════════════════════════════════════════════════════
+
+# ModuleNotFoundError
+python -c "from quality import validate_hit"
+
+# Import Error detailiert
+python -c "import quality; print(quality.__file__)"
+
+# Syntax Error in Datei
+python -m py_compile quality.py
+
+# Requirements installiert?
+pip show flask  # Zeige Flask Info
+
+# Interpreter Pfad
+which python  # Linux/Mac
+where python  # Windows
+
+# Virtual Env Status
+which python  # Sollte .venv enthalten
+
+# Aktiviere venv (falls nötig)
+source venv/bin/activate  # Linux/Mac
+.\venv\Scripts\Activate.ps1  # Windows PowerShell
+
+
+PERFORMANCE TUNING
+═════════════════════════════════════════════════════════════════════════════════
+
+# Confidence Threshold Ändern (main.py)
+# Von: if confidence_score >= 70:
+# Zu:  if confidence_score >= 75:
+
+# Scan Interval verkürzen
+# In restock_config.yaml:
+# scan_interval_seconds: 30  (statt 60)
+
+# URL Probleme ausschließen (in main.py)
+# Vor Scan: if url_health.is_working: continue
+
+# Datenbank Query optimieren
+sqlite3 restock_monitor.db "CREATE INDEX idx_product_id ON scan_history(product_id);"
+
+# Cache leeren
+rm -rf __pycache__/
+find . -type d -name __pycache__ -exec rm -r {} +
+
+
+MULTI-TERMINAL SETUP (für Development)
+═════════════════════════════════════════════════════════════════════════════════
+
+# Terminal 1: Scanner
+python main.py --watch
+
+# Terminal 2: Dashboard
+python web.py
+
+# Terminal 3: Logs
+tail -f pokebot.log
+
+# Terminal 4 (optional): Tests
+watch -n 10 "python test_quality.py 2>&1 | tail -20"
+
+# Oder alles zusammen mit tmux (Linux/Mac):
+tmux new-session -d -s poki -x 200 -y 50
+tmux send-keys -t poki "cd /path/to/pokebot && python main.py --watch" Enter
+tmux split-window -h
+tmux send-keys -t poki "python web.py" Enter
+tmux split-window -v
+tmux send-keys -t poki "tail -f pokebot.log" Enter
+
+
+EXTERNE TOOLS
+═════════════════════════════════════════════════════════════════════════════════
+
+# Test eine URL direkt
+curl -I https://www.mediamarkt.de
+
+# HTML einer URL anschauen
+curl https://www.mediamarkt.de | head -50
+
+# JSON API testen
+curl http://127.0.0.1:5000/api/dashboard
+
+# POST Request testen
+curl -X POST http://127.0.0.1:5000/api/products -H "Content-Type: application/json"
+
+# URL Response Time
+time curl -o /dev/null -s -w "%{time_total}s" https://www.mediamarkt.de
+
+
+ENTWICKLER TIPPS
+═════════════════════════════════════════════════════════════════════════════════
+
+# Code Formatter (falls installiert)
+black quality.py
+
+# Linter
+pylint quality.py
+
+# Type Checker
+mypy quality.py --ignore-missing-imports
+
+# Code Coverage
+coverage run -m pytest test_quality.py
+coverage report
+
+# Interaktive Python Shell
+python -i -c "from quality import *; from database import *"
+
+# Module Reloading
+python -c "
+import importlib
+import quality
+importlib.reload(quality)
+"
+
+
+═══════════════════════════════════════════════════════════════════════════════
+Tipps zum Speichern dieser Datei:
+1. Kopiere die Befehle in deine Favoriten oder ein lokales Referenz-Dokument
+2. Für häufig genutzte Befehle erstelle Shell-Aliases
+3. Nutze Tabs/Spaces für Übersichtlichkeit
+═══════════════════════════════════════════════════════════════════════════════

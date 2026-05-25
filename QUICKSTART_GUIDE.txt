@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""
+QUICK START GUIDE - Schritt für Schritt
+========================================
+
+Folge diesen Schritten um das verbesserte System zu testen.
+Jeder Schritt ist erklärt und hat Beispiel-Output.
+"""
+
+GUIDE = """
+╔════════════════════════════════════════════════════════════════════════════╗
+║               POKÉMON RESTOCK MONITOR - QUICK START GUIDE                 ║
+║                    Schritt-für-Schritt Anleitung                           ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+
+SCHRITT 1: Repository Setup
+═════════════════════════════════════════════════════════════════════════════
+
+1a. Repository klonen/aktualisieren:
+    cd c:/Users/yolom/Desktop/new poki/pokebot\\ (2)/pokebot/pokebot
+
+1b. Git Status prüfen (WICHTIG!):
+    git status
+    
+    Output sollte NICHT zeigen:
+    ❌ restock_config.yaml (sollte nicht geändert sein)
+    ✅ .env (sollte NICHT gelistet sein - ist .gitignored)
+
+1c. Dependencies installieren:
+    pip install -r requirements.txt
+    
+    Ausgabe:
+    Collecting beautifulsoup4...
+    Collecting requests...
+    Collecting flask...
+    Successfully installed... (sollte 10+ packages sein)
+
+
+SCHRITT 2: Secrets Konfigurieren
+═════════════════════════════════════════════════════════════════════════════
+
+2a. .env Datei erstellen:
+    cp .env.example .env
+    
+2b. .env editieren mit deinen Secrets:
+    nano .env  (oder Code Editor)
+    
+    Trage ein:
+    TELEGRAM_BOT_TOKEN=dein_token_hier
+    TELEGRAM_CHAT_ID=deine_chat_id_hier
+    DISCORD_WEBHOOK_URL=dein_webhook_hier (optional)
+    
+    Speichern!
+
+2c. Prüfe dass Secrets NICHT im Repository sind:
+    grep -r "TELEGRAM_BOT_TOKEN" .
+    
+    Output sollte NICHTS zeigen!
+    (Außer in .env.example mit NULL - das ist OK)
+
+
+SCHRITT 3: Quality Module testen
+═════════════════════════════════════════════════════════════════════════════
+
+3a. Test Suite ausführen:
+    python test_quality.py
+    
+    Erwarteter Output:
+    
+    ════════════════════════════════════════════════════════════════════════
+    TEST 1: Product Type Detection
+    ════════════════════════════════════════════════════════════════════════
+    ✓ 'Pokémon TCG Elite Trainer Box' → ETB / Top-Trainer-Box (0.95)
+    ✓ 'Pokémon Booster Display 36' → Booster Display (0.88)
+    ✓ 'Pokémon Sleeves 100er' → Accessory (0.87)
+    
+    ════════════════════════════════════════════════════════════════════════
+    TEST 2: Blacklist Filtering
+    ════════════════════════════════════════════════════════════════════════
+    ✓ 'Pokémon TCG Sleeves' → Blacklisted: True (sleeves)
+    ✓ 'Pokémon Shampoo' → Blacklisted: True (shampoo)
+    ✓ 'Pokémon Poster' → Blacklisted: True (poster)
+    
+    ════════════════════════════════════════════════════════════════════════
+    TEST 3: Price Validation
+    ════════════════════════════════════════════════════════════════════════
+    ✓ 59.99€ for ETB / Top-Trainer-Box: Valid ETB price
+    ✗ 2.49€ for ETB / Top-Trainer-Box: Suspiciously cheap ETB
+    ✗ 199.99€ for ETB / Top-Trainer-Box: Suspiciously expensive ETB
+    ✓ 14.99€ for Tin: Valid Tin price
+    ✓ 4.99€ for Single Booster: Valid Booster price
+    
+    ════════════════════════════════════════════════════════════════════════
+    TEST 4: Confidence Scoring (0-100)
+    ════════════════════════════════════════════════════════════════════════
+    
+    🟢 Good hit: ETB with cart button
+       Title: Pokémon TCG Elite Trainer Box - Verfügbar
+       Confidence: 92/100
+       Recommendation: ALERT
+    
+    🟡 Bad hit: Search page, not specific product
+       Title: Pokémon Suchergebnisse
+       Confidence: 35/100
+       Recommendation: IGNORE
+    
+    🔴 Bad hit: Accessories (blacklist)
+       Title: Pokémon TCG Sleeves 100er Pack
+       Confidence: 18/100
+       Recommendation: IGNORE
+       ⛔ BLACKLISTED!
+    
+    🟢 Good hit: Display with reasonable price
+       Title: Pokémon TCG Booster Display 36x
+       Confidence: 78/100
+       Recommendation: REVIEW
+    
+    ════════════════════════════════════════════════════════════════════════
+    TEST 5: Complete Hit Validator
+    ════════════════════════════════════════════════════════════════════════
+    
+    Hit #1: Pokemon Center
+      Status: ALERT (Confidence: 92/100)
+      Type: ETB / Top-Trainer-Box
+    
+    Hit #2: MediaMarkt
+      Status: IGNORE (Confidence: 35/100)
+      Type: Unknown
+    
+    Hit #3: Rossmann
+      Status: IGNORE (Confidence: 18/100)
+      Type: Accessory
+      ⛔ BLACKLISTED!
+    
+    ════════════════════════════════════════════════════════════════════════
+    ✓ ALL TESTS COMPLETED SUCCESSFULLY
+    ════════════════════════════════════════════════════════════════════════
+
+3b. Falls Tests fehlschlagen:
+    - Python 3.8+? (python --version)
+    - requirements.txt installiert? (pip list)
+    - Im richtigen Directory? (ls *.py | grep quality)
+
+
+SCHRITT 4: Scanner starten (Terminal 1)
+═════════════════════════════════════════════════════════════════════════════
+
+4a. Scanner im Watch-Mode starten:
+    python main.py --watch
+    
+    Erwarteter Output:
+    
+    2024-01-15 10:30:45 │ main     │ INFO    │ Initializing ReStock Monitor...
+    2024-01-15 10:30:46 │ main     │ INFO    │ Starting scan #1...
+    2024-01-15 10:30:47 │ scanner  │ INFO    │ [1] Scanning: MediaMarkt/Pokémon Elite Trainer Box
+    2024-01-15 10:30:48 │ detector │ INFO    │ Status detected: available | Price: 59.99€
+    2024-01-15 10:30:49 │ quality  │ INFO    │ 🎯 Quality Score: 87/100 | Type: ETB | Recommendation: ALERT
+    2024-01-15 10:30:50 │ alerts   │ INFO    │ 🚨 ALERT SENT: MediaMarkt - Pokémon Elite Trainer Box - 59.99€
+    2024-01-15 10:30:51 │ main     │ INFO    │ Scan #1 complete. Next scan in 60 seconds...
+
+4b. Scanner sollte jetzt laufen und alle 60s scannen:
+    - Achte auf Log-Output
+    - Prüfe auf "ALERT SENT" bei guten Treffern
+    - Prüfe auf IGNORE bei Sleeves/Shampoo
+
+
+SCHRITT 5: Dashboard starten (Terminal 2)
+═════════════════════════════════════════════════════════════════════════════
+
+5a. Im neuen Terminal Dashboard starten:
+    python web.py
+    
+    Erwarteter Output:
+    
+    * Running on http://127.0.0.1:5000
+    * WARNING in app.run(): This is a development server. Do not use it in production directly.
+    
+5b. Browser öffnen:
+    http://127.0.0.1:5000
+    
+    Sollte zeigen:
+    - Statskarten (Produkte, Verfügbar, Hochwertig, Fehler)
+    - Filter-Leiste
+    - Tabs: Available, Suspicious, Errors, All
+    - Produkttabelle
+
+
+SCHRITT 6: Logs anschauen (Terminal 3, optional)
+═════════════════════════════════════════════════════════════════════════════
+
+6a. Live-Logs anschauen:
+    tail -f pokebot.log
+    
+    Wichtige Log-Zeilen:
+    [SCAN]    → Neuer Scan gestartet
+    [QUALITY] → Quality Score berechnet
+    [ALERT]   → Alert gesendet
+    [ERROR]   → Fehler aufgetreten
+
+
+SCHRITT 7: Validierung - Testen
+═════════════════════════════════════════════════════════════════════════════
+
+7a. Test 1: Guter Treffer mit Alert
+    - Manuell eine URL ändern in restock_config.yaml
+    - Oder warten bis Scanner einen guten Treffer findet
+    - Prüfe: Log zeigt "ALERT SENT"?
+    - Prüfe: Telegram/Discord Alert erhalten?
+
+7b. Test 2: False Positive Filter
+    - Suche eine Seite mit Sleeves/Shampoo
+    - Manuell dazu ein Produkt hinzufügen
+    - Prüfe: Log zeigt "Confidence: 18/100 | Recommendation: IGNORE"
+    - Prüfe: Kein Alert gesendet?
+
+7c. Test 3: Dashboard Anzeige
+    - Öffne http://127.0.0.1:5000
+    - Prüfe: Statskarten aktualisiert sich?
+    - Prüfe: Produkte angezeigt mit Confidence-Bar?
+    - Prüfe: Filter funktionieren?
+
+7d. Test 4: Sicherheit
+    - Prüfe dass .env nicht im Git ist:
+      git status | grep .env  # Sollte nichts zeigen!
+    - Prüfe dass kein Token in Logs visible ist:
+      grep -i "token\|webhook" pokebot.log  # Sollte nichts zeigen!
+
+
+SCHRITT 8: Troubleshooting
+═════════════════════════════════════════════════════════════════════════════
+
+Problem: "ModuleNotFoundError: No module named 'quality'"
+→ Prüfe: ls -la quality.py (existiert die Datei?)
+→ Prüfe: Bist du im richtigen Verzeichnis? (pwd)
+→ Prüfe: Wurde der Code gepushed? (git log --oneline)
+
+Problem: "TELEGRAM_BOT_TOKEN not found in environment"
+→ Prüfe: cat .env | grep TELEGRAM_BOT_TOKEN (existiert?)
+→ Prüfe: export benutzt? (source .env - aber funktioniert nicht!)
+→ Lösung: Starte Python neu (Terminal komplett schließen & neu öffnen)
+
+Problem: "No scan_history or url_health table"
+→ Prüfe: Ist datenbank.py upgedatet? (grep "confidence_score" database.py)
+→ Lösung: DB löschen & neu starten (rm restock_monitor.db)
+
+Problem: "Dashboard zeigt 0 Produkte"
+→ Prüfe: restock_config.yaml hat targets? (head -50 restock_config.yaml)
+→ Prüfe: main.py läuft noch? (ps aux | grep python)
+→ Lösung: Scanner neu starten (Strg+C dann python main.py --watch)
+
+Problem: "Zu viele False Positives noch"
+→ Erhöhe Confidence Threshold in main.py:
+   if confidence_score >= 75:  # Von 70 auf 75
+   
+→ Oder füge Blacklist-Wörter hinzu in quality.py:
+   "neues_wort",
+
+
+SCHRITT 9: Performance Optimization
+═════════════════════════════════════════════════════════════════════════════
+
+Wenn zu viele Alerts & False Positives:
+   1. Erhöhe min_confidence von 70 auf 75-80
+   2. Addiere Blacklist-Wörter
+   3. Verringere scan_interval_seconds (scanning schneller)
+
+Wenn zu wenige Alerts:
+   1. Senke min_confidence von 70 auf 65
+   2. Entferne strengere Blacklist-Wörter
+   3. Mehr Shops hinzufügen in restock_config.yaml
+
+Wenn Datenbank zu groß wird:
+   1. Archive alte Scans
+   2. Prüfe: rm restock_monitor.db && python main.py
+   (⚠️ Löscht alle Daten!)
+
+
+SCHRITT 10: Ready für Production
+═════════════════════════════════════════════════════════════════════════════
+
+Checkliste vor Production:
+
+❑ Alle Tests bestanden? (python test_quality.py)
+❑ .env vorhanden & nicht im Git? (git status)
+❑ Scanner läuft stabil 1 Stunde? (Watch for errors)
+❑ Alerts kommen bei guten Treffern an? (Telegram/Discord)
+❑ False Positives unter 10%? (Beobachte Dashboard)
+❑ Dashboard zeigt Daten? (http://127.0.0.1:5000)
+❑ Logs sind sauberer & strukturiert? (tail -f pokebot.log)
+
+Falls alles OK:
+   → Ready für 24/7 Monitoring!
+
+
+WEITERE LINKS & HILFE
+═════════════════════════════════════════════════════════════════════════════
+
+Dokumentation:
+   - README_IMPROVED.md     ← Umfassend erklärt
+   - IMPLEMENTATION_COMPLETE.md ← Alle Änderungen
+   - Dieser Guide           ← Quick Start
+
+Test Suite:
+   - test_quality.py        ← Unit Tests
+
+Konfiguration:
+   - restock_config.yaml    ← Shops & Produkte
+   - .env.example           ← Secrets Template
+
+Dashboard:
+   - templates/dashboard_new.html ← UI Template
+
+
+NOCH FRAGEN?
+═════════════════════════════════════════════════════════════════════════════
+
+Falls etwas nicht funktioniert:
+
+1. Schau in die Logs:
+   tail -f pokebot.log | grep ERROR
+
+2. Test einzelne Module:
+   python -c "from quality import validate_hit; print(validate_hit(...))"
+
+3. Database Check:
+   sqlite3 restock_monitor.db "SELECT COUNT(*) FROM scan_history;"
+
+4. Network Test:
+   curl -I https://www.mediamarkt.de
+
+Viel Erfolg! 🚀
+
+"""
+
+if __name__ == "__main__":
+    print(GUIDE)
+    
+    # Save to file
+    with open("QUICKSTART.txt", "w") as f:
+        f.write(GUIDE)
+    print("\n✅ Guide saved to: QUICKSTART.txt")

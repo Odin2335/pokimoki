@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Einstellungen — PokéBot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">⚡</span>
+            <span class="brand-text">PokéBot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Dashboard</a>
+            <a href="/history" class="nav-link">History</a>
+            <a href="/heatmap" class="nav-link">🔥 Heatmap</a>
+            <a href="/settings" class="nav-link active">⚙️ Settings</a>
+            <a href="/logs" class="nav-link">📋 Logs</a>
+        </div>
+        <div class="nav-status">
+            {% if monitor_running %}
+                <span class="badge badge-live">● LIVE</span>
+            {% else %}
+                <span class="badge badge-off">● OFFLINE</span>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Scan Settings -->
+        <section class="settings-section">
+            <h2>📡 Scan-Einstellungen</h2>
+            <form id="scan-config-form" class="settings-form" onsubmit="saveScanConfig(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Scan-Intervall (Sekunden)</label>
+                        <input type="number" name="scan_interval_seconds" value="{{ scan_config.scan_interval_seconds }}" min="10" max="3600">
+                        <span class="form-hint">Wie oft alle Shops gescannt werden</span>
+                    </div>
+                    <div class="form-group">
+                        <label>High-Priority Intervall (Sekunden)</label>
+                        <input type="number" name="high_priority_interval_seconds" value="{{ scan_config.high_priority_interval_seconds }}" min="10" max="3600">
+                        <span class="form-hint">Intervall für P1/P2 Produkte</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Min. Verzögerung (Sekunden)</label>
+                        <input type="number" name="min_delay_seconds" value="{{ scan_config.min_delay_seconds }}" min="0" max="60">
+                        <span class="form-hint">Minimale Pause zwischen Requests</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Max. Verzögerung (Sekunden)</label>
+                        <input type="number" name="max_delay_seconds" value="{{ scan_config.max_delay_seconds }}" min="1" max="120">
+                        <span class="form-hint">Maximale Pause zwischen Requests</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Timeout (Sekunden)</label>
+                        <input type="number" name="timeout_seconds" value="{{ scan_config.timeout_seconds }}" min="5" max="120">
+                        <span class="form-hint">Request-Timeout pro Seite</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Max. Retries</label>
+                        <input type="number" name="max_retries" value="{{ scan_config.max_retries }}" min="0" max="10">
+                        <span class="form-hint">Wiederholungen bei Fehler</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 Speichern</button>
+            </form>
+        </section>
+
+        <!-- Alert Status -->
+        <section class="settings-section">
+            <h2>🔔 Alert-Kanäle</h2>
+            <div class="alert-cards">
+                <div class="alert-card {% if alert_config.telegram_bot_token %}alert-card-ok{% else %}alert-card-off{% endif %}">
+                    <div class="alert-card-icon">📱</div>
+                    <div class="alert-card-info">
+                        <strong>Telegram</strong>
+                        {% if alert_config.telegram_bot_token %}
+                            <span class="text-green">Konfiguriert (via .env)</span>
+                            <span class="text-muted">Chat-ID: {{ alert_config.telegram_chat_id[:6] }}…</span>
+                        {% else %}
+                            <span class="text-muted">Nicht konfiguriert</span>
+                            <span class="text-muted">Setze TELEGRAM_BOT_TOKEN in .env</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="alert-card {% if alert_config.discord_webhook_url %}alert-card-ok{% else %}alert-card-off{% endif %}">
+                    <div class="alert-card-icon">💬</div>
+                    <div class="alert-card-info">
+                        <strong>Discord</strong>
+                        {% if alert_config.discord_webhook_url %}
+                            <span class="text-green">Konfiguriert (via .env)</span>
+                        {% else %}
+                            <span class="text-muted">Nicht konfiguriert</span>
+                            <span class="text-muted">Setze DISCORD_WEBHOOK_URL in .env</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="control-buttons" style="margin-top: 1rem;">
+                <button class="btn btn-outline" onclick="testAlerts()">🔔 Test-Alert senden</button>
+            </div>
+        </section>
+
+        <!-- Products List -->
+        <section class="settings-section">
+            <div class="section-header">
+                <h2>📍 Standort & Routenplanung</h2>
+            </div>
+            <p class="text-muted" style="margin-bottom: 1rem;">Dein Standort für Entfernungsberechnung und Google Maps Routenplanung. Nur Shops in deinem Umkreis werden hervorgehoben.</p>
+            <form id="location-form" class="settings-form" onsubmit="saveLocationConfig(event)">
+                <div class="form-grid">
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>
+                            <input type="checkbox" id="loc-enabled" {% if location_config.enabled %}checked{% endif %} style="accent-color: var(--accent);"> 
+                            Standort-Filter aktivieren
+                        </label>
+                        <span class="form-hint">Wenn aktiv, werden Entfernungen im Dashboard angezeigt</span>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Adresse / Stadt</label>
+                        <input type="text" id="loc-address" value="{{ location_config.home_address }}" placeholder="z.B. München, Deutschland">
+                        <span class="form-hint">Für Google Maps Routenplanung (Startpunkt)</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Breitengrad (Latitude)</label>
+                        <input type="number" step="0.0001" id="loc-lat" value="{{ location_config.home_lat or '' }}" placeholder="z.B. 48.1351">
+                        <span class="form-hint"><a href="#" onclick="lookupCoords(); return false;" class="text-accent">🔍 Automatisch ermitteln</a></span>
+                    </div>
+                    <div class="form-group">
+                        <label>Längengrad (Longitude)</label>
+                        <input type="number" step="0.0001" id="loc-lng" value="{{ location_config.home_lng or '' }}" placeholder="z.B. 11.5820">
+                    </div>
+                    <div class="form-group">
+                        <label>Umkreis: <strong id="radius-display">{{ location_config.radius_km|int }}</strong> km</label>
+                        <input type="range" id="loc-radius" min="5" max="500" step="5" value="{{ location_config.radius_km|int }}" oninput="document.getElementById('radius-display').textContent = this.value" class="range-input">
+                        <span class="form-hint">5 km (Innenstadt) — 50 km (Region) — 200+ km (überregional)</span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">💾 Standort speichern</button>
+            </form>
+        </section>
+
+        <!-- Products List -->
+        <section class="settings-section">
+            <div class="section-header">
+                <h2>📦 Überwachte Produkte ({{ targets|length }})</h2>
+                <button class="btn btn-sm btn-success" onclick="toggleAddForm()">➕ Produkt hinzufügen</button>
+            </div>
+
+            <!-- Add Product Form (hidden by default) -->
+            <div id="add-product-form" class="add-form hidden">
+                <h3>Neues Produkt hinzufügen</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="new-name" placeholder="z.B. Pokémon ETB Prismatische Entwicklungen">
+                    </div>
+                    <div class="form-group">
+                        <label>Shop</label>
+                        <input type="text" id="new-shop" placeholder="z.B. MediaMarkt">
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>URL</label>
+                        <input type="url" id="new-url" placeholder="https://www.shop.de/produkt/...">
+                    </div>
+                    <div class="form-group">
+                        <label>Priorität (1-5)</label>
+                        <input type="number" id="new-priority" value="3" min="1" max="5">
+                    </div>
+                    <div class="form-group">
+                        <label>Adresse (optional)</label>
+                        <input type="text" id="new-address" placeholder="Für Google Maps Route">
+                    </div>
+                </div>
+                <div class="control-buttons">
+                    <button class="btn btn-primary" onclick="addProduct()">➕ Hinzufügen</button>
+                    <button class="btn btn-outline" onclick="toggleAddForm()">Abbrechen</button>
+                </div>
+            </div>
+
+            <div class="products-list">
+                {% for t in targets %}
+                <div class="product-card">
+                    <div class="product-card-main">
+                        <div class="product-card-info">
+                            <span class="priority priority-{{ t.priority }}">P{{ t.priority }}</span>
+                            <strong>{{ t.shop }}</strong>
+                            <span class="text-muted">{{ t.name }}</span>
+                        </div>
+                        <div class="product-card-url">
+                            <a href="{{ t.url }}" target="_blank" class="text-muted">{{ t.url[:60] }}{% if t.url|length > 60 %}…{% endif %}</a>
+                        </div>
+                    </div>
+                    <div class="product-card-meta">
+                        <span class="tag">{{ t.render_mode }}</span>
+                        {% if t.address %}<span class="tag">📍 {{ t.address[:30] }}</span>{% endif %}
+                        {% if t.max_price %}<span class="tag">💰 max {{ t.max_price }}€</span>{% endif %}
+                    </div>
+                    <button class="btn btn-sm btn-danger product-delete" onclick="deleteProduct({{ loop.index0 }}, '{{ t.name }}')">🗑️</button>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div id="toast" class="toast hidden"></div>
+    </main>
+
+    <footer class="footer">
+        <p>PokéBot Settings — Änderungen werden nach dem nächsten Scan-Zyklus wirksam</p>
+    </footer>
+
+    <script>
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.className = "toast toast-" + type;
+            setTimeout(() => { toast.className = "toast hidden"; }, 4000);
+        }
+
+        function toggleAddForm() {
+            document.getElementById('add-product-form').classList.toggle('hidden');
+        }
+
+        async function saveScanConfig(e) {
+            e.preventDefault();
+            const form = e.target;
+            const data = {};
+            new FormData(form).forEach((v, k) => { data[k] = parseInt(v) || v; });
+            try {
+                const res = await fetch('/api/config/scan', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                });
+                if (res.ok) showToast('Einstellungen gespeichert!', 'success');
+                else showToast('Fehler beim Speichern', 'error');
+            } catch(e) { showToast('Verbindungsfehler', 'error'); }
+        }
+
+        async function addProduct() {
+            const data = {
+                name: document.getElementById('new-name').value,
+                shop: document.getElementById('new-shop').value,
+                url: document.getElementById('new-url').value,
+                priority: parseInt(document.getElementById('new-priority').value) || 3,
+                address: document.getElementById('new-address').value || undefined,
+            };
+            if (!data.name || !data.url || !data.shop) {
+                showToast('Name, Shop und URL sind Pflichtfelder', 'error');
+                return;
+            }
+            try {
+                const res = await fetch('/api/config/products', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                });
+                if (res.ok) { showToast('Produkt hinzugefügt!', 'success'); setTimeout(() => location.reload(), 1000); }
+                else showToast('Fehler', 'error');
+            } catch(e) { showToast('Verbindungsfehler', 'error'); }
+        }
+
+        async function deleteProduct(index, name) {
+            if (!confirm(`"${name}" wirklich löschen?`)) return;
+            try {
+                const res = await fetch(`/api/config/products/${index}`, { method: 'DELETE' });
+                if (res.ok) { showToast('Produkt gelöscht', 'success'); setTimeout(() => location.reload(), 1000); }
+                else showToast('Fehler', 'error');
+            } catch(e) { showToast('Verbindungsfehler', 'error'); }
+        }
+
+        async function testAlerts() {
+            try {
+                const res = await fetch("/api/test-alerts", { method: "POST" });
+                if (res.ok) showToast("Test-Alert gesendet!", "success");
+                else showToast("Fehlgeschlagen", "error");
+            } catch(e) { showToast("Verbindungsfehler", "error"); }
+        }
+
+        async function saveLocationConfig(e) {
+            e.preventDefault();
+            const data = {
+                enabled: document.getElementById('loc-enabled').checked,
+                home_address: document.getElementById('loc-address').value,
+                home_lat: parseFloat(document.getElementById('loc-lat').value) || null,
+                home_lng: parseFloat(document.getElementById('loc-lng').value) || null,
+                radius_km: parseInt(document.getElementById('loc-radius').value) || 50,
+            };
+            try {
+                const res = await fetch('/api/config/location', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                });
+                if (res.ok) showToast('Standort gespeichert!', 'success');
+                else showToast('Fehler beim Speichern', 'error');
+            } catch(e) { showToast('Verbindungsfehler', 'error'); }
+        }
+
+        function lookupCoords() {
+            const address = document.getElementById('loc-address').value;
+            if (!address) {
+                showToast('Bitte erst eine Adresse eingeben', 'error');
+                return;
+            }
+            // Use Nominatim (OpenStreetMap) free geocoding
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`, {
+                headers: { 'Accept-Language': 'de' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    document.getElementById('loc-lat').value = parseFloat(data[0].lat).toFixed(4);
+                    document.getElementById('loc-lng').value = parseFloat(data[0].lon).toFixed(4);
+                    showToast(`Koordinaten gefunden: ${data[0].display_name.substring(0, 50)}`, 'success');
+                } else {
+                    showToast('Adresse nicht gefunden. Bitte manuell eingeben.', 'error');
+                }
+            })
+            .catch(() => showToast('Geocoding fehlgeschlagen', 'error'));
+        }
+    </script>
+</body>
+</html>

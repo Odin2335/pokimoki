@@ -1,0 +1,360 @@
+═══════════════════════════════════════════════════════════════════════════════
+    VERIFIKATIONS-CHECKLISTE - Alles funktioniert korrekt?
+═══════════════════════════════════════════════════════════════════════════════
+
+Nutze diese Checkliste um zu verifizieren, dass alle Verbesserungen korrekt 
+implementiert wurden.
+
+
+SECTION 1: DATEIEN VORHANDEN
+═══════════════════════════════════════════════════════════════════════════════
+
+Neue Dateien müssen existieren:
+
+□ quality.py
+  Test: ls -la quality.py | wc -l
+  Erwartet: 1 (die Datei existiert)
+
+□ url_health_check.py
+  Test: ls -la url_health_check.py | wc -l
+  Erwartet: 1
+
+□ test_quality.py
+  Test: ls -la test_quality.py | wc -l
+  Erwartet: 1
+
+□ templates/dashboard_new.html
+  Test: ls -la templates/dashboard_new.html | wc -l
+  Erwartet: 1
+
+□ .env.example
+  Test: ls -la .env.example | wc -l
+  Erwartet: 1
+
+□ README_IMPROVED.md
+  Test: ls -la README_IMPROVED.md | wc -l
+  Erwartet: 1
+
+□ IMPLEMENTATION_COMPLETE.md
+  Test: ls -la IMPLEMENTATION_COMPLETE.md | wc -l
+  Erwartet: 1
+
+□ QUICKSTART_GUIDE.txt
+  Test: ls -la QUICKSTART_GUIDE.txt | wc -l
+  Erwartet: 1
+
+□ FINAL_SUMMARY.txt
+  Test: ls -la FINAL_SUMMARY.txt | wc -l
+  Erwartet: 1
+
+
+SECTION 2: SICHERHEIT
+═══════════════════════════════════════════════════════════════════════════════
+
+Secrets müssen AUS dem Code entfernt sein:
+
+□ Keine Token in restock_config.yaml
+  Test: grep -i "1234\|token\|webhook" restock_config.yaml
+  Erwartet: NICHTS (nur "null" Werte zeigen)
+
+□ Keine Token in main.py
+  Test: grep -i "TELEGRAM_BOT_TOKEN\|abc123\|1234567890" main.py
+  Erwartet: NICHTS oder nur Kommentare
+
+□ Keine Token in web.py
+  Test: grep -i "token\|webhook\|chat_id" web.py
+  Erwartet: NICHTS oder nur Kommentare
+
+□ .env ist nicht im Git
+  Test: git status | grep ".env"
+  Erwartet: NICHTS (ist .gitignored)
+
+□ .gitignore hat .env
+  Test: grep ".env" .gitignore
+  Erwartet: ".env*" oder ".env"
+
+□ Flask debug=False (Production-Safe)
+  Test: grep "debug=" web.py
+  Erwartet: environ.get oder "False"
+
+□ Flask host=127.0.0.1 (nicht 0.0.0.0)
+  Test: grep "host=" web.py | grep -v "0.0.0.0"
+  Erwartet: "127.0.0.1" oder environ.get
+
+
+SECTION 3: BUG-FIX (Status-/Alert-Logik)
+═══════════════════════════════════════════════════════════════════════════════
+
+Status-Bug muss gefixt sein:
+
+□ get_last_scan() vor record_scan()
+  Test: grep -A 5 "def _process_scan_result" main.py | grep -E "get_last_scan|record_scan"
+  Erwartet: get_last_scan kommt VOR record_scan
+
+□ main.py hat quality imports
+  Test: grep "from quality import" main.py
+  Erwartet: import statement vorhanden
+
+□ main.py ruft validate_hit auf
+  Test: grep "validate_hit\|HitValidator" main.py
+  Erwartet: Aufruf zu quality.validate_hit
+
+
+SECTION 4: QUALITY MODULE
+═══════════════════════════════════════════════════════════════════════════════
+
+Quality Module muss vollständig sein:
+
+□ quality.py existiert & importierbar
+  Test: python -c "from quality import HitValidator; print('OK')"
+  Erwartet: "OK" (kein Import Error)
+
+□ ProductTypeDetector vorhanden
+  Test: python -c "from quality import ProductTypeDetector; print('OK')"
+  Erwartet: "OK"
+
+□ ProductFilter vorhanden
+  Test: python -c "from quality import ProductFilter; print('OK')"
+  Erwartet: "OK"
+
+□ Blacklist Wörter vorhanden
+  Test: grep -i "sleeves\|shampoo\|poster" quality.py
+  Erwartet: Mehrere Blacklist-Wörter
+
+□ PriceValidator vorhanden
+  Test: grep "class PriceValidator" quality.py
+  Erwartet: 1 (die Klasse existiert)
+
+□ Confidence Scoring vorhanden
+  Test: grep "def.*confidence\|Score" quality.py
+  Erwartet: Scoring-Logik
+
+□ HitValidator vorhanden
+  Test: grep "class HitValidator" quality.py
+  Erwartet: 1 (die Klasse existiert)
+
+
+SECTION 5: DATENBANK-SCHEMA
+═══════════════════════════════════════════════════════════════════════════════
+
+Datenbank muss erweitert sein:
+
+□ database.py hat confidence_score Spalte
+  Test: grep "confidence_score" database.py
+  Erwartet: Erwähnung in _migrate() oder record_scan()
+
+□ database.py hat product_type Spalte
+  Test: grep "product_type" database.py
+  Erwartet: Mehrere Erwähnungen
+
+□ database.py hat url_health Tabelle
+  Test: grep "url_health" database.py
+  Erwartet: CREATE TABLE Befehl
+
+□ database.py hat neue Methoden
+  Test: grep "def.*health\|get_problematic" database.py
+  Erwartet: update_url_health, get_url_health, etc.
+
+
+SECTION 6: URL HEALTH CHECK
+═══════════════════════════════════════════════════════════════════════════════
+
+URL Health Module muss vorhanden sein:
+
+□ url_health_check.py existiert
+  Test: python -c "from url_health_check import URLHealthChecker; print('OK')"
+  Erwartet: "OK"
+
+□ HealthProblemType Enum vorhanden
+  Test: grep "class HealthProblemType" url_health_check.py
+  Erwartet: 1
+
+□ URLHealthChecker Klasse vorhanden
+  Test: grep "class URLHealthChecker" url_health_check.py
+  Erwartet: 1
+
+□ check_url() Methode vorhanden
+  Test: grep "def check_url" url_health_check.py
+  Erwartet: 1
+
+
+SECTION 7: TESTS
+═══════════════════════════════════════════════════════════════════════════════
+
+Tests müssen ausführbar sein:
+
+□ test_quality.py existiert & läuft
+  Test: python test_quality.py 2>&1 | tail -20
+  Erwartet: "ALL TESTS COMPLETED SUCCESSFULLY"
+
+□ Test 1: Product Type Detection
+  Test: python test_quality.py 2>&1 | grep "TEST 1"
+  Erwartet: TEST 1 Output mit ✓ Markierungen
+
+□ Test 2: Blacklist Filtering
+  Test: python test_quality.py 2>&1 | grep "TEST 2"
+  Erwartet: TEST 2 Output
+
+□ Test 3: Price Validation
+  Test: python test_quality.py 2>&1 | grep "TEST 3"
+  Erwartet: TEST 3 Output
+
+□ Test 4: Confidence Scoring
+  Test: python test_quality.py 2>&1 | grep "TEST 4"
+  Erwartet: TEST 4 mit Scores wie "92/100"
+
+□ Test 5: Complete Validator
+  Test: python test_quality.py 2>&1 | grep "TEST 5"
+  Erwartet: TEST 5 Output
+
+
+SECTION 8: DASHBOARD
+═══════════════════════════════════════════════════════════════════════════════
+
+Dashboard muss modernisiert sein:
+
+□ dashboard_new.html existiert
+  Test: ls -la templates/dashboard_new.html | wc -l
+  Erwartet: 1
+
+□ dashboard_new.html hat Statskarten
+  Test: grep -i "products\|available\|confidence" templates/dashboard_new.html | head -5
+  Erwartet: Mehrere Treffer
+
+□ dashboard_new.html hat Filter
+  Test: grep -i "filter\|select" templates/dashboard_new.html
+  Erwartet: Filter-HTML-Elemente
+
+□ dashboard_new.html hat Tabs
+  Test: grep -i "tab\|Available\|Suspicious" templates/dashboard_new.html
+  Erwartet: Tab-Definitionen
+
+□ web.py läuft korrekt
+  Test: timeout 5 python web.py 2>&1 || true | grep "Running on"
+  Erwartet: "Running on http://127.0.0.1:5000" oder "address already in use"
+
+
+SECTION 9: DOKUMENTATION
+═══════════════════════════════════════════════════════════════════════════════
+
+Dokumentation muss vollständig sein:
+
+□ README_IMPROVED.md hat Installation
+  Test: grep -i "installation\|pip install" README_IMPROVED.md | head -1
+  Erwartet: Installation Anleitung
+
+□ README_IMPROVED.md hat Quick Start
+  Test: grep -i "quick start\|python main.py" README_IMPROVED.md | head -1
+  Erwartet: Quick Start Sektion
+
+□ README_IMPROVED.md hat Confidence-Erklärung
+  Test: grep -i "confidence\|0-100" README_IMPROVED.md | head -1
+  Erwartet: Confidence Erklärung
+
+□ IMPLEMENTATION_COMPLETE.md existiert
+  Test: wc -l IMPLEMENTATION_COMPLETE.md
+  Erwartet: 400+ Zeilen
+
+□ QUICKSTART_GUIDE.txt existiert
+  Test: wc -l QUICKSTART_GUIDE.txt
+  Erwartet: 200+ Zeilen
+
+
+SECTION 10: FUNKTIONSTESTS
+═══════════════════════════════════════════════════════════════════════════════
+
+Funktionelle Tests durchführen:
+
+□ Quality Modul Imports
+  Test: python -c "from quality import validate_hit; 
+                    r = validate_hit('Test ETB', 'Inhalt', 59.99, 'available', True); 
+                    print(f\"Score: {r['confidence']}/100\")"
+  Erwartet: "Score: XYZ/100" (60+)
+
+□ Blacklist funktioniert
+  Test: python -c "from quality import ProductFilter; 
+                    b, k = ProductFilter.is_blacklisted('Pokémon Sleeves'); 
+                    print(f\"Blacklisted: {b}\")"
+  Erwartet: "Blacklisted: True"
+
+□ Preis-Validierung funktioniert
+  Test: python -c "from quality import PriceValidator, ProductType; 
+                    v, r = PriceValidator.is_plausible(59.99, ProductType.ETB_TTB); 
+                    print(f\"Valid: {v}\")"
+  Erwartet: "Valid: True"
+
+□ Database lädt
+  Test: python -c "from database import Database; 
+                    db = Database(); 
+                    print(f\"DB OK\")"
+  Erwartet: "DB OK" (kein Error)
+
+□ Config lädt
+  Test: python -c "from config import load_config; 
+                    cfg = load_config(); 
+                    print(f\"Targets: {len(cfg.get('targets', []))}\")"
+  Erwartet: "Targets: X" (X > 0)
+
+
+SECTION 11: INTEGRATIONSTEST
+═══════════════════════════════════════════════════════════════════════════════
+
+Kompletter Workflow testen:
+
+□ Scanner startet ohne Fehler (5 Sekunden Test)
+  Test: timeout 5 python main.py --watch 2>&1 | grep -i "error\|exception" || echo "OK"
+  Erwartet: "OK" (keine Fehler in 5 Sekunden)
+
+□ Dashboard startet ohne Fehler (5 Sekunden Test)
+  Test: timeout 5 python web.py 2>&1 | grep -i "error\|exception" || echo "OK"
+  Erwartet: "OK" (keine Fehler)
+
+□ Datenbank wird erstellt
+  Test: ls -la restock_monitor.db 2>&1 | wc -l
+  Erwartet: 1 (Datei existiert oder wird erstellt)
+
+□ Log-Datei wird erstellt
+  Test: ls -la pokebot.log 2>&1 | wc -l
+  Erwartet: 1 (Datei existiert)
+
+
+SECTION 12: GIT STATUS
+═══════════════════════════════════════════════════════════════════════════════
+
+Code sollte Clean sein:
+
+□ .env NICHT im Git
+  Test: git status | grep ".env"
+  Erwartet: NICHTS
+
+□ restock_config.yaml unverändert (oder nur null Werte)
+  Test: git diff restock_config.yaml | grep "^+" | grep -i "token" || echo "OK"
+  Erwartet: "OK"
+
+□ Neue Module sind staged/committed
+  Test: git ls-files | grep "quality.py\|url_health_check.py"
+  Erwartet: Dateinamen (Dateien sind im Repo)
+
+□ Keine Debug-Artefakte
+  Test: git status | grep "\.pyc\|__pycache__\|\.swp"
+  Erwartet: NICHTS
+
+
+SUMMARY
+═══════════════════════════════════════════════════════════════════════════════
+
+Wenn alle Checkboxen ✓ sind:
+
+✅ System ist sicher (Secrets protected)
+✅ System ist stabil (Bugs gefixt)
+✅ System ist intelligent (Quality Gates funktionieren)
+✅ System ist testbar (Test Suite funktioniert)
+✅ System ist dokumentiert (Guides vorhanden)
+✅ System ist produktionsreif (Ready zu deployen)
+
+Falls NICHT alle Checkboxen ✓:
+   1. Prüfe die spezifische Sektion mit Fehler
+   2. Lies das entsprechende README/Dokumentation
+   3. Frage im Code-Kommentar nach oder prüfe Logs
+
+═══════════════════════════════════════════════════════════════════════════════

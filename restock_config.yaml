@@ -1,0 +1,323 @@
+scan_config:
+  scan_interval_seconds: 60
+  high_priority_interval_seconds: 30
+  delay_between_requests_seconds: 3
+  min_delay_seconds: 1
+  max_delay_seconds: 5
+  timeout_seconds: 15
+  block_pause_seconds: 900
+  alert_on_unknown_change: false
+  max_retries: 3
+  retry_base_delay: 3
+  proxy:
+    enabled: false
+    rotate_strategy: round_robin
+    proxies: []
+    health_check: true
+  schedule:
+    enabled: true
+    fast_start_hour: 5
+    fast_end_hour: 11
+    fast_interval_seconds: 20
+    normal_interval_seconds: 60
+    night_start_hour: 23
+    night_end_hour: 5
+    night_interval_seconds: 180
+  confirm_scans: 1
+  db_cleanup_days: 30
+location:
+  enabled: true
+  home_address: Melle, Deutschland
+  home_lat: 48.1351
+  home_lng: 11.582
+  radius_km: 125.0
+alerts:
+  telegram_bot_token: null
+  telegram_chat_id: null
+  discord_webhook_url: null
+targets:
+- name: Pokémon Center EU - TCG
+  shop: Pokemon Center
+  kind: product
+  priority: 1
+  url: https://www.pokemoncenter.com/en-gb/category/trading-card-game
+  address: ''
+  render_mode: js
+  in_stock_terms:
+  - Add to Cart
+  - Add to Bag
+  - In Stock
+  - available
+  - Add to basket
+  - Buy now
+  out_of_stock_terms:
+  - Out of Stock
+  - Sold Out
+  - Currently Unavailable
+  - Notify Me
+  - Coming Soon
+- name: Pokémon Center EU - Prismatic Evolutions
+  shop: Pokemon Center
+  kind: product
+  priority: 1
+  url: https://www.pokemoncenter.com/en-gb/search/prismatic+evolutions
+  address: ''
+  render_mode: js
+  in_stock_terms:
+  - Add to Cart
+  - Add to Bag
+  - In Stock
+  - available
+  out_of_stock_terms:
+  - Out of Stock
+  - Sold Out
+  - Currently Unavailable
+  - Notify Me
+- name: MediaMarkt Pokémon Karten
+  shop: MediaMarkt
+  kind: product
+  priority: 1
+  url: https://www.mediamarkt.de/de/search?query=pokemon%20sammelkarten
+  address: MediaMarkt, München
+  render_mode: js
+  in_stock_terms:
+  - In den Warenkorb
+  - Verfügbar
+  - Jetzt kaufen
+  - Sofort lieferbar
+  - Online verfügbar
+  - Lieferung
+  - Abholbar
+  - Markt verfügbar
+  out_of_stock_terms:
+  - Ausverkauft
+  - Nicht verfügbar
+  - Dieser Artikel ist aktuell nicht verfügbar
+  - Keine Ergebnisse
+- name: Saturn Pokémon Karten
+  shop: Saturn
+  kind: product
+  priority: 1
+  url: https://www.saturn.de/de/search?query=pokemon%20sammelkarten
+  address: Saturn, München
+  render_mode: js
+  in_stock_terms:
+  - In den Warenkorb
+  - Verfügbar
+  - Sofort lieferbar
+  - Online verfügbar
+  - Abholbar
+  out_of_stock_terms:
+  - Ausverkauft
+  - Nicht verfügbar
+  - Keine Ergebnisse
+- name: Kaufland Pokémon Karten
+  shop: Kaufland
+  kind: product
+  priority: 2
+  url: https://www.kaufland.de/q/pokemon+sammelkarten/
+  address: Kaufland, München
+  in_stock_terms:
+  - In den Warenkorb
+  - Lieferbar
+  - verfügbar
+  - Sofort lieferbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - ausverkauft
+  - Leider keine Ergebnisse
+  - keine Treffer
+- name: Smyths Pokémon Trading Cards
+  shop: Smyths Toys
+  kind: product
+  priority: 2
+  url: https://www.smythstoys.com/de/de-de/spielzeug/action-spielzeug/pokemon/pokemon-karten/c/SM1001012002
+  address: Smyths Toys, München
+  in_stock_terms:
+  - In den Warenkorb
+  - Click & Collect
+  - verfügbar
+  - add to cart
+  - Sofort lieferbar
+  - Online verfügbar
+  - Abholbar in
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - Ausverkauft
+  - Derzeit nicht verfügbar
+  - out of stock
+  - Zur Zeit nicht lieferbar
+  - Benachrichtigen
+- name: Müller Pokémon Karten
+  shop: Müller
+  kind: product
+  priority: 2
+  url: https://www.mueller.de/search/?q=pokemon+sammelkarten&category=spielwaren
+  address: Müller, München
+  in_stock_terms:
+  - In den Warenkorb
+  - in den Einkaufswagen
+  - Sofort verfügbar
+  - Verfügbar
+  - Online bestellbar
+  - Filialverfügbarkeit
+  out_of_stock_terms:
+  - Derzeit nicht verfügbar
+  - Nicht verfügbar
+  - derzeit nicht lieferbar
+  - Ausverkauft
+- name: Thalia Pokémon Karten
+  shop: Thalia
+  kind: product
+  priority: 2
+  url: https://www.thalia.de/suche?sq=pokemon+sammelkarten&filterPATH=Spielwaren
+  address: Thalia, München
+  in_stock_terms:
+  - In den Warenkorb
+  - Verfügbar
+  - lieferbar
+  - Sofort lieferbar
+  - Erscheint demnächst
+  - Vorbestellbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - derzeit nicht lieferbar
+  - Vergriffen
+- name: Rossmann Pokémon
+  shop: Rossmann
+  kind: product
+  priority: 3
+  url: https://www.rossmann.de/de/search/?text=pokemon+sammelkarten
+  address: Rossmann, München
+  in_stock_terms:
+  - In den Warenkorb
+  - lieferbar
+  - Verfügbar
+  - Online erhältlich
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - derzeit nicht verfügbar
+  - ausverkauft
+  - Nur in der Filiale
+- name: Galeria Pokémon Karten
+  shop: Galeria
+  kind: product
+  priority: 3
+  url: https://www.galeria.de/suche/?q=pokemon+sammelkarten
+  address: Galeria, München
+  in_stock_terms:
+  - In den Warenkorb
+  - Verfügbar
+  - Auf Lager
+  - lieferbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - Nicht auf Lager
+  - Ausverkauft
+- name: Otto Pokémon Karten
+  shop: Otto
+  kind: product
+  priority: 3
+  url: https://www.otto.de/suche/pokemon%20sammelkarten/
+  address: ''
+  in_stock_terms:
+  - In den Warenkorb
+  - Lieferbar
+  - sofort lieferbar
+  - auf Lager
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - ausverkauft
+  - Leider keine Treffer
+- name: Amazon Pokémon TCG
+  shop: Amazon
+  kind: product
+  priority: 3
+  url: https://www.amazon.de/s?k=pokemon+sammelkarten+display&rh=p_6%3AA3JWKAKR8XB7XF
+  address: ''
+  max_price: 159.99
+  in_stock_terms:
+  - In den Einkaufswagen
+  - Auf Lager
+  - Nur noch
+  - Kostenlose Lieferung
+  - Lieferung
+  out_of_stock_terms:
+  - Derzeit nicht verfügbar
+  - Nicht verfügbar
+  - Nur noch 0
+- name: Alternate Pokémon TCG
+  shop: Alternate
+  kind: product
+  priority: 3
+  url: https://www.alternate.de/listing?q=pokemon+sammelkarten
+  address: ''
+  in_stock_terms:
+  - In den Warenkorb
+  - Lagernd
+  - Auf Lager
+  - Sofort verfügbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - Ausverkauft
+  - Nicht lagernd
+- name: Libro Pokémon TCG
+  shop: Libro
+  kind: product
+  priority: 3
+  url: https://www.libro.at/suche/?q=pokemon+sammelkarten
+  address: ''
+  in_stock_terms:
+  - In den Warenkorb
+  - Verfügbar
+  - Lagernd
+  - lieferbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - ausverkauft
+  - Nicht lieferbar
+- name: Funtainment Pokémon
+  shop: Funtainment
+  kind: product
+  priority: 4
+  url: https://www.funtainment.de/sammelkartenspiele/pokemon/
+  address: Funtainment.de
+  in_stock_terms:
+  - In den Warenkorb
+  - verfügbar
+  - Lager
+  - sofort lieferbar
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - ausverkauft
+  - Vergriffen
+- name: CardMarket Pokémon Sealed
+  shop: CardMarket
+  kind: product
+  priority: 4
+  url: https://www.cardmarket.com/de/Pokemon/Products/Booster-Boxes
+  address: ''
+  max_price: 179.99
+  in_stock_terms:
+  - Ab
+  - Angebote
+  - kaufen
+  - Verkäufer
+  out_of_stock_terms:
+  - Nicht verfügbar
+  - Keine Angebote
+  - ausverkauft
+- name: Gate to the Games Pokémon
+  shop: Gate to the Games
+  kind: product
+  priority: 4
+  url: https://www.gatetothemagic.de/pokemon-tcg/
+  address: ''
+  in_stock_terms:
+  - In den Warenkorb
+  - verfügbar
+  - Lagernd
+  out_of_stock_terms:
+  - Ausverkauft
+  - Nicht verfügbar
+  - Vergriffen

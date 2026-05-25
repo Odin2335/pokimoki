@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéBot Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">⚡</span>
+            <span class="brand-text">PokéBot</span>
+        </div>
+        <div class="nav-links">
+            <a href="/" class="nav-link active">Dashboard</a>
+            <a href="/history" class="nav-link">History</a>
+            <a href="/heatmap" class="nav-link">🔥 Heatmap</a>
+            <a href="/settings" class="nav-link">⚙️ Settings</a>
+            <a href="/logs" class="nav-link">📋 Logs</a>
+        </div>
+        <div class="nav-status">
+            {% if monitor_running %}
+                <span class="badge badge-live">● LIVE</span>
+            {% else %}
+                <span class="badge badge-off">● OFFLINE</span>
+            {% endif %}
+            <span class="badge badge-time" id="clock"></span>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📦</div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ target_count }}</span>
+                    <span class="stat-label">Produkte überwacht</span>
+                </div>
+            </div>
+            <div class="stat-card stat-available">
+                <div class="stat-icon">✅</div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ available_count }}</span>
+                    <span class="stat-label">Verfügbar (24h)</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📡</div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_scans }}</span>
+                    <span class="stat-label">Scans gesamt</span>
+                </div>
+            </div>
+            <div class="stat-card {% if error_count > 0 %}stat-error{% endif %}">
+                <div class="stat-icon">{% if error_count > 0 %}⚠️{% else %}✨{% endif %}</div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ error_count }}</span>
+                    <span class="stat-label">Fehler (24h)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Controls -->
+        <section class="controls">
+            <h2>Steuerung</h2>
+            <div class="control-buttons">
+                <button id="btn-scan" class="btn btn-primary" onclick="triggerScan()">
+                    🔍 Jetzt scannen
+                </button>
+                {% if monitor_running %}
+                    <button id="btn-monitor" class="btn btn-danger" onclick="stopMonitor()">
+                        ⏹ Monitoring stoppen
+                    </button>
+                {% else %}
+                    <button id="btn-monitor" class="btn btn-success" onclick="startMonitor()">
+                        ▶ Monitoring starten
+                    </button>
+                {% endif %}
+                <button class="btn btn-outline" onclick="testAlerts()">
+                    🔔 Test-Alert senden
+                </button>
+                <button id="auto-open-toggle" class="btn btn-outline" onclick="toggleAutoOpen()">
+                    🚀 Auto-Open: AN
+                </button>
+                <button class="btn btn-outline" onclick="requestNotificationPermission()">
+                    🔊 Notifications aktivieren
+                </button>
+            </div>
+            <div class="alert-status">
+                <span class="alert-badge {% if telegram_ok %}alert-on{% else %}alert-off{% endif %}">
+                    📱 Telegram {{ "Verbunden" if telegram_ok else "Nicht konfiguriert" }}
+                </span>
+                <span class="alert-badge {% if discord_ok %}alert-on{% else %}alert-off{% endif %}">
+                    💬 Discord {{ "Verbunden" if discord_ok else "Nicht konfiguriert" }}
+                </span>
+                <span class="alert-badge">
+                    ⏱️ Intervall: {{ scan_interval }}s
+                </span>
+            </div>
+        </section>
+
+        <!-- Location Info -->
+        {% if location_enabled %}
+        <section class="location-bar">
+            <span class="location-icon">📍</span>
+            <span>Standort: <strong>{{ location_address }}</strong></span>
+            <span class="location-radius">Umkreis: <strong>{{ radius_km }} km</strong></span>
+        </section>
+        {% endif %}
+
+        <!-- Product Status Table -->
+        <section class="products-section">
+            <div class="section-header">
+                <h2>Produkt-Status</h2>
+                <div class="filter-buttons">
+                    <button class="btn btn-sm btn-outline filter-active" onclick="filterProducts('all')">Alle</button>
+                    <button class="btn btn-sm btn-outline" onclick="filterProducts('available')">🟢 Verfügbar</button>
+                    <button class="btn btn-sm btn-outline" onclick="filterProducts('error')">⚠️ Fehler</button>
+                </div>
+            </div>
+            <div class="table-wrapper">
+                <table class="product-table" id="product-table">
+                    <thead>
+                        <tr>
+                            <th>Prio</th>
+                            <th>Shop</th>
+                            <th>Produkt</th>
+                            <th>Status</th>
+                            <th>Preis</th>
+                            {% if location_enabled %}<th>Entfernung</th>{% endif %}
+                            <th>Letzter Scan</th>
+                            <th>Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                        <tr class="product-row status-{{ p.status }}" data-status="{{ p.status }}" data-error="{{ 'yes' if p.error else 'no' }}">
+                            <td>
+                                <span class="priority priority-{{ p.priority }}">P{{ p.priority }}</span>
+                            </td>
+                            <td class="shop-name">{{ p.shop }}</td>
+                            <td class="product-name">
+                                {% if p.id %}
+                                    <a href="/product/{{ p.id }}">{{ p.name }}</a>
+                                {% else %}
+                                    {{ p.name }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if p.status == "available" %}
+                                    <span class="status-badge status-available">🟢 Verfügbar</span>
+                                {% elif p.status == "out_of_stock" %}
+                                    <span class="status-badge status-oos">🔴 Ausverkauft</span>
+                                {% elif p.status == "unavailable" %}
+                                    <span class="status-badge status-oos">🔴 Nicht verfügbar</span>
+                                {% elif p.status == "never_scanned" %}
+                                    <span class="status-badge status-unknown">⚪ Nicht gescannt</span>
+                                {% else %}
+                                    <span class="status-badge status-unknown">🟡 Unbekannt</span>
+                                {% endif %}
+                                {% if p.error %}
+                                    <span class="error-indicator" title="{{ p.error }}">⚠️</span>
+                                {% endif %}
+                            </td>
+                            <td class="price-col">
+                                {% if p.price %}
+                                    <span class="price-tag">{{ "%.2f"|format(p.price) }}€</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            {% if location_enabled %}
+                            <td class="distance-col">
+                                {% if p.distance_km is not none %}
+                                    <span class="distance-badge {% if p.distance_km <= radius_km %}distance-ok{% else %}distance-far{% endif %}">
+                                        📍 {{ p.distance_km }} km
+                                    </span>
+                                {% elif p.address %}
+                                    <span class="text-muted">📍 ?</span>
+                                {% else %}
+                                    <span class="text-muted">🌐 Online</span>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                            <td class="last-scan">
+                                {% if p.last_scanned %}
+                                    <span class="time-ago" data-time="{{ p.last_scanned }}">{{ p.last_scanned }}</span>
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td class="actions">
+                                <a href="{{ p.url }}" target="_blank" class="btn btn-sm btn-link" title="Shop öffnen">🛒</a>
+                                {% if p.route_url %}
+                                    <a href="{{ p.route_url }}" target="_blank" class="btn btn-sm btn-link {% if p.status == 'available' %}btn-route-active{% endif %}" title="Route planen ({{ p.address }})">🗺️</a>
+                                {% endif %}
+                                {% if p.id %}
+                                    <a href="/product/{{ p.id }}" class="btn btn-sm btn-link" title="Details & History">📊</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Toast notification -->
+        <div id="toast" class="toast hidden"></div>
+    </main>
+
+    <footer class="footer">
+        <p>PokéBot Restock Intelligence &mdash; Legales Monitoring &mdash; Keine Kaufautomatisierung</p>
+    </footer>
+
+    <script>
+        // ====== ALERT SOUND SYSTEM ======
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        
+        function playAlertSound(priority) {
+            if (!audioCtx) audioCtx = new AudioCtx();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            if (priority <= 1) {
+                // CRITICAL - loud ascending triple beep
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(1000, audioCtx.currentTime + 0.15);
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+            } else if (priority <= 2) {
+                // HIGH - double beep
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(1100, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.35);
+            } else {
+                // NORMAL - single beep
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+            }
+        }
+
+        // ====== BROWSER NOTIFICATIONS ======
+        let notificationsEnabled = false;
+        
+        async function requestNotificationPermission() {
+            if ('Notification' in window) {
+                const perm = await Notification.requestPermission();
+                notificationsEnabled = (perm === 'granted');
+                if (notificationsEnabled) showToast('🔔 Desktop-Benachrichtigungen aktiviert!', 'success');
+            }
+        }
+        
+        function sendDesktopNotification(title, body, url) {
+            if (!notificationsEnabled) return;
+            const n = new Notification(title, {
+                body: body,
+                icon: '⚡',
+                tag: 'pokebot-restock',
+                requireInteraction: true,
+            });
+            n.onclick = () => { window.open(url, '_blank'); n.close(); };
+            setTimeout(() => n.close(), 30000);
+        }
+
+        // ====== AUTO-OPEN SHOP TAB ======
+        let autoOpenEnabled = localStorage.getItem('pokebot-autoopen') !== 'false';
+        let knownAvailable = new Set();
+        
+        // Initialize known available products (to avoid opening on page load)
+        document.querySelectorAll('.product-row[data-status="available"]').forEach(row => {
+            knownAvailable.add(row.querySelector('.product-name')?.textContent?.trim());
+        });
+        
+        function toggleAutoOpen() {
+            autoOpenEnabled = !autoOpenEnabled;
+            localStorage.setItem('pokebot-autoopen', autoOpenEnabled);
+            document.getElementById('auto-open-toggle').textContent = autoOpenEnabled ? '🚀 Auto-Open: AN' : '🚀 Auto-Open: AUS';
+            showToast(autoOpenEnabled ? 'Auto-Open aktiviert — Shop öffnet automatisch bei Restock' : 'Auto-Open deaktiviert', 'info');
+        }
+
+        // ====== LIVE STATUS POLLING ======
+        let previousStatuses = {};
+        // Capture initial state
+        document.querySelectorAll('.product-row').forEach(row => {
+            const name = row.querySelector('.product-name')?.textContent?.trim();
+            previousStatuses[name] = row.dataset.status;
+        });
+
+        async function pollForRestocks() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                let newRestocks = [];
+                
+                for (const p of data.products) {
+                    const prev = previousStatuses[p.name];
+                    if (p.status === 'available' && prev && prev !== 'available') {
+                        newRestocks.push(p);
+                    }
+                    previousStatuses[p.name] = p.status;
+                }
+                
+                if (newRestocks.length > 0) {
+                    for (const p of newRestocks) {
+                        // Sound alert
+                        const priority = p.priority || 3;
+                        playAlertSound(priority);
+                        
+                        // Desktop notification
+                        sendDesktopNotification(
+                            `🚨 RESTOCK: ${p.shop}`,
+                            `${p.name} ist jetzt verfügbar!`,
+                            p.url
+                        );
+                        
+                        // Auto-open shop tab
+                        if (autoOpenEnabled && !knownAvailable.has(p.name)) {
+                            window.open(p.url, '_blank');
+                        }
+                        knownAvailable.add(p.name);
+                        
+                        // Visual flash
+                        showToast(`🚨 RESTOCK: ${p.shop} — ${p.name}`, 'success');
+                    }
+                    
+                    // Reload page to update table after a moment
+                    setTimeout(() => location.reload(), 3000);
+                }
+                
+                // Update title with count
+                const availCount = data.products.filter(p => p.status === 'available').length;
+                document.title = availCount > 0 
+                    ? `🟢 [${availCount} verfügbar] PokéBot Dashboard`
+                    : 'PokéBot Dashboard';
+                    
+            } catch(e) { console.error('Poll error:', e); }
+        }
+        
+        // Poll every 5 seconds for instant detection
+        setInterval(pollForRestocks, 5000);
+        
+        // Request notification permission on first interaction
+        document.addEventListener('click', () => {
+            if (!notificationsEnabled && 'Notification' in window && Notification.permission === 'default') {
+                requestNotificationPermission();
+            }
+        }, { once: true });
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent = now.toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        function showToast(msg, type = "info") {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.className = "toast toast-" + type;
+            setTimeout(() => { toast.className = "toast hidden"; }, 4000);
+        }
+
+        // Product filter
+        function filterProducts(filter) {
+            document.querySelectorAll('.filter-buttons .btn').forEach(b => b.classList.remove('filter-active'));
+            event.target.classList.add('filter-active');
+            document.querySelectorAll('#product-table tbody tr').forEach(row => {
+                if (filter === 'all') { row.style.display = ''; }
+                else if (filter === 'available') { row.style.display = row.dataset.status === 'available' ? '' : 'none'; }
+                else if (filter === 'error') { row.style.display = row.dataset.error === 'yes' ? '' : 'none'; }
+            });
+        }
+
+        async function triggerScan() {
+            const btn = document.getElementById("btn-scan");
+            btn.disabled = true;
+            btn.textContent = "⏳ Scanne...";
+            try {
+                const res = await fetch("/api/scan", { method: "POST" });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast("Scan gestartet! Seite aktualisiert sich gleich.", "success");
+                    setTimeout(() => location.reload(), 8000);
+                } else {
+                    showToast(data.error || "Scan fehlgeschlagen", "error");
+                    btn.disabled = false;
+                    btn.textContent = "🔍 Jetzt scannen";
+                }
+            } catch (e) {
+                showToast("Verbindungsfehler", "error");
+                btn.disabled = false;
+                btn.textContent = "🔍 Jetzt scannen";
+            }
+        }
+
+        async function startMonitor() {
+            try {
+                const res = await fetch("/api/monitor/start", { method: "POST" });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast("Monitoring gestartet!", "success");
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error, "error");
+                }
+            } catch (e) {
+                showToast("Verbindungsfehler", "error");
+            }
+        }
+
+        async function stopMonitor() {
+            try {
+                const res = await fetch("/api/monitor/stop", { method: "POST" });
+                showToast("Monitoring gestoppt", "info");
+                setTimeout(() => location.reload(), 1000);
+            } catch (e) {
+                showToast("Verbindungsfehler", "error");
+            }
+        }
+
+        async function testAlerts() {
+            try {
+                const res = await fetch("/api/test-alerts", { method: "POST" });
+                const data = await res.json();
+                if (res.ok) {
+                    showToast("Test-Alert gesendet! Prüfe Telegram/Discord.", "success");
+                } else {
+                    showToast(data.error || "Fehlgeschlagen", "error");
+                }
+            } catch (e) {
+                showToast("Verbindungsfehler", "error");
+            }
+        }
+
+        // Initialize auto-open button text
+        document.getElementById('auto-open-toggle').textContent = autoOpenEnabled ? '🚀 Auto-Open: AN' : '🚀 Auto-Open: AUS';
+    </script>
+</body>
+</html>
